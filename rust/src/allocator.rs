@@ -819,7 +819,7 @@ mod tests {
         // two freed neighbours of 8192 merge into one of 16400 (class of 16384); reusing it from the free list
         // must not shrink the header to 16384, or the tail is lost for good (8-league careers to 2004, 10/12/2026)
         let size = 2 * (HEADER + 8192) + HEADER + 16;
-        let mut mem = vec![0u8; size + 16];
+        let mut mem = vec![0u8; (size + 16) as usize];
         let base = (mem.as_mut_ptr() as u32 + 15) & !15;
         unsafe {
             let mut a = Allocator::new(base, size);

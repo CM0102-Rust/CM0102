@@ -195,8 +195,8 @@ mod popup_tests {
     #[test]
     fn a_long_menu_goes_to_columns() {
         const COUNT: i32 = 64;
-        let area = vec![0u8; area_scroll::AREA_SIZE];
-        let items = vec![0u8; display_list::ITEM_SIZE * (COUNT as u32 + 1)];
+        let area = vec![0u8; area_scroll::AREA_SIZE as usize];
+        let items = vec![0u8; (display_list::ITEM_SIZE * (COUNT as u32 + 1)) as usize];
         let (a, t) = (area.as_ptr() as u32, items.as_ptr() as u32);
         unsafe {
             write_usize(a + area_fields::ITEMS, t);

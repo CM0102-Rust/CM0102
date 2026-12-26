@@ -218,10 +218,10 @@ mod ruling_body_coverage_tests {
     /// of nation 2 or in none. The original looks at the club's own nation alone.
     #[test]
     fn a_nations_body_covers_the_clubs_of_its_divisions() {
-        let mut nations = [[0u8; nation::SIZE]; 2];
+        let mut nations = [[0u8; nation::SIZE as usize]; 2];
         let mut divisions = [[0u8; 0x6b]; 2];
-        let mut body = [0u8; ruling_body::CONTINENT_ID + 4];
-        let mut team = [0u8; club::SIZE];
+        let mut body = [0u8; (ruling_body::CONTINENT_ID + 4) as usize];
+        let mut team = [0u8; club::SIZE as usize];
         let at = |b: &mut [u8]| b.as_mut_ptr() as u32;
         unsafe {
             let countries = [at(&mut nations[0]), at(&mut nations[1])];

@@ -1294,7 +1294,7 @@ mod grid_tests {
     /// A match engine and `n` players of side 0 who stand on no square yet.
     fn pitch(n: u32) -> (Vec<u8>, Vec<[u8; 0x1be]>) {
         let engine = vec![0u8; 0xf600];
-        let players = vec![[0u8; 0x1be]; n];
+        let players = vec![[0u8; 0x1be]; n as usize];
         for p in &players {
             let p = MatchPlayer(p.as_ptr() as u32);
             unsafe {
@@ -1310,7 +1310,7 @@ mod grid_tests {
     fn a_square_holds_eleven_of_a_side() {
         let (engine, players) = pitch(12);
         let m = Engine(engine.as_ptr() as u32);
-        let p = |k: u32| MatchPlayer(players[k].as_ptr() as u32);
+        let p = |k: u32| MatchPlayer(players[k as usize].as_ptr() as u32);
         unsafe {
             for k in 0..12 {
                 move_to(p(k).addr(), 3, 4);

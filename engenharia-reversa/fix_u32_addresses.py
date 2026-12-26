@@ -1,4 +1,4 @@
-"""fix_u32_addresses.py [--x64] [ROUNDS]: after to_u32_addresses.py, writes the conversions between the game's addresses
+"""fix_u32_addresses.py [--x64] [--exe] [--tests] [ROUNDS]: after to_u32_addresses.py, writes the conversions between the game's addresses
 (`u32`) and Rust's own indices and lengths (`usize`), at the places where the compiler says the types differ. Rounds of
 `cargo check` until a round fixes nothing; what is left is printed for a person. `--x64` checks the 64-bit tree (x64/)
 and writes the fixes in the source it was made from (the calling conventions are the only difference: line and text)."""
@@ -53,7 +53,7 @@ def index(expr, before, after):
 
 
 def check():
-    r = subprocess.run(['cargo', 'check', '--release', '--message-format=json'], cwd=CRATE, capture_output=True)
+    r = subprocess.run(['cargo', 'check', *(['--tests'] if '--tests' in sys.argv else ['--release']), '--message-format=json'], cwd=CRATE, capture_output=True)
     out = []
     for l in r.stdout.splitlines():
         try: m = json.loads(l)

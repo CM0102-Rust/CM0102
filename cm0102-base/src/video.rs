@@ -32,7 +32,7 @@ const DDBLT_COLORFILL: u32 = 0x400;
 
 #[repr(C)]
 struct DirectDraw {
-    vtbl: *const u32,
+    vtbl: u32, // the game reads 4 bytes, and `refs` is right after them, in 32 and in 64 bits
     refs: u32,
     hwnd: u32,
     tela_cheia: bool,
@@ -40,7 +40,7 @@ struct DirectDraw {
 
 #[repr(C)]
 struct Superficie {
-    vtbl: *const u32,
+    vtbl: u32, // the game reads 4 bytes, and `refs` is right after them, in 32 and in 64 bits
     refs: u32,
     primaria: bool,
     largura: i32,
@@ -50,7 +50,7 @@ struct Superficie {
 
 #[repr(C)]
 struct Clipper {
-    vtbl: *const u32,
+    vtbl: u32, // the game reads 4 bytes, and `refs` is right after them, in 32 and in 64 bits
     refs: u32,
     hwnd: u32,
 }
@@ -85,7 +85,7 @@ macro_rules! aceita {
 pub unsafe fn criar() -> *mut c_void {
     linha("video: camada propria ativa");
     // Objetos e pixels que o jogo guarda: regiao fixa na simulacao (ver alocador.rs).
-    crate::ganchos::visivel(|| Box::into_raw(Box::new(DirectDraw { vtbl: vtable(0), refs: 1, hwnd: 0, tela_cheia: false }))) as *mut c_void
+    crate::ganchos::visivel(|| Box::into_raw(Box::new(DirectDraw { vtbl: vtable(0) as u32, refs: 1, hwnd: 0, tela_cheia: false }))) as *mut c_void
 }
 
 // ---------- IUnknown ----------
@@ -146,7 +146,7 @@ unsafe extern "system" fn dd_create_clipper(_this: *mut DirectDraw, _flags: u32,
     if saida.is_null() {
         return DDERR_INVALIDPARAMS;
     }
-    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Clipper { vtbl: vtable(2), refs: 1, hwnd: 0 }))) as u32;
+    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Clipper { vtbl: vtable(2) as u32, refs: 1, hwnd: 0 }))) as u32;
     DD_OK
 }
 
@@ -166,7 +166,7 @@ unsafe extern "system" fn dd_create_surface(_this: *mut DirectDraw, desc: u32, s
     };
     let pixels = crate::ganchos::visivel(|| if primaria { Vec::new() } else { vec![0u16; (largura * altura) as u32 as usize] });
     linha(&format!("video: superficie {} {}x{}", if primaria { "primaria" } else { "quadro" }, largura, altura));
-    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Superficie { vtbl: vtable(1), refs: 1, primaria, largura, altura, pixels }))) as u32;
+    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Superficie { vtbl: vtable(1) as u32, refs: 1, primaria, largura, altura, pixels }))) as u32;
     DD_OK
 }
 
@@ -417,7 +417,7 @@ mod testes {
     use super::*;
 
     fn quadro(l: i32, a: i32) -> Superficie {
-        Superficie { vtbl: core::ptr::null(), refs: 1, primaria: false, largura: l, altura: a, pixels: vec![0; (l * a) as u32] }
+        Superficie { vtbl: 0, refs: 1, primaria: false, largura: l, altura: a, pixels: vec![0; (l * a) as usize] }
     }
 
     #[test]
