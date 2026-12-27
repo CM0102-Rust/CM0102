@@ -36,7 +36,7 @@ The three routines were rewritten in Rust (`cm0102-base/src/conteiner.rs`):
 - positions treated as unsigned;
 - seek and tell through Windows' `SetFilePointer`, with the 64-bit high part, repeating what the CRT's `fseek`/`ftell` do with the `FILE`: flushing the buffer, read and write flags, end of file in the file table, discounting the buffer in the position;
 - **the format does not change**: a save of up to 2 GB written with the fix opens in a game without it;
-- **above 4 GB**, the item is refused as if the container were full, with a line in the log, without damaging the file. An extended format comes later.
+- **above 4 GB**, the item is refused as if the container were full, with a line in the log, without damaging the file. The standalone exe goes past that limit: [SAVE_4GB.en.md](SAVE_4GB.en.md).
 
 ## The save-only DLL
 

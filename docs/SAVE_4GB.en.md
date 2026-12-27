@@ -1,4 +1,21 @@
-# Saves above 4 GB (model, not implemented)
+# Saves above 4 GB
+
+## What was done (2026-12-26)
+
+The standalone exe (32 and 64 bits) writes and opens saves above 4 GB. The DLLs keep the 4 GB limit ([SAVE_2GB.en.md](SAVE_2GB.en.md)): they refuse the item that would pass it.
+
+- **Up to 4 GB the file is the same as before**, byte for byte.
+- **Above 4 GB** the header's second dword goes from 0x16 to 0x18, and an item that starts beyond 4 GB has 0xffffffff as position and size; the true values are in the name's unused tail: low position at +0x100, size at +0x104, high position at +0x108. Versions up to 2.1.0 do not open such a save (they stop at an error box) and the original game does not list it. An editor has to read those three fields.
+- **Each item goes up to 4 GB** (it was 2): the histories (`FILE_LLIST`) move by `fgetpos`/`fsetpos` and their offsets are unsigned 32-bit. Near 4 GB (less 1 MB) a new record is refused, with a line in the log.
+- The disk space check before loading is made in 64 bits.
+- The check of the club records at loading (`club_record_entry_is_valid`) took an offset above 2 GB for a broken one and emptied the club's records; it now compares with the file's size.
+- **Still there:** 999 items per save, and memory below 4 GB for what the game sees.
+
+**Proof:** `engenharia-reversa/prova_save_4gb.py`. An 87 MB save is written again with its four big histories stretched to 2.2 GB each (9.5 GB, 25 of the 118 items beyond 4 GB). Both are loaded, go past the end of the season, are saved by the game and loaded again: the careers must be equal, and so must the new records of the histories. It passes in 32 and 64 bits, each opening the other's save, and with compression on.
+
+The rest of this document is the model of 2026-10-25, kept as written: it describes the situation before.
+
+# The model (2026-10-25)
 
 Planning requested by Lucas (2026-10-25): model the changes to the DLL and to the file so the save can go past 4 GB **without recompiling the game as 64-bit**. Nothing here is implemented. The fix up to 4 GB, already in use, is in [SAVE_2GB.en.md](SAVE_2GB.en.md). The save functions and flow are in [MAPA_SAVE.en.md](MAPA_SAVE.en.md).
 

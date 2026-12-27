@@ -109,9 +109,17 @@ extern "system" {
     pub fn GetCurrentProcess() -> *mut c_void;
     pub fn TerminateProcess(processo: *mut c_void, codigo: u32) -> i32;
     pub fn GetCurrentThreadId() -> u32;
+    pub fn GetDiskFreeSpaceExA(pasta: *const u8, livre: *mut u64, total: *mut u64, livre_total: *mut u64) -> i32;
     pub fn AddVectoredExceptionHandler(primeiro: u32, f: unsafe extern "system" fn(*const [usize; 2]) -> i32) -> *mut c_void;
     pub fn GetEnvironmentVariableW(nome: *const u16, buf: *mut u16, tam: u32) -> u32;
     pub fn SetEnvironmentVariableW(nome: *const u16, valor: *const u16) -> i32;
+}
+
+/// O espaço livre do disco da pasta atual, em MB (tudo, se o Windows não responde).
+pub fn espaco_livre_mb() -> u64 {
+    let mut livre = u64::MAX;
+    unsafe { GetDiskFreeSpaceExA(core::ptr::null(), &mut livre, core::ptr::null_mut(), core::ptr::null_mut()) };
+    livre >> 20
 }
 
 /// Variavel de ambiente ligada: definida, nao vazia e diferente de "0". (A simulacao passa todas

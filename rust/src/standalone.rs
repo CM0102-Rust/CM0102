@@ -41,6 +41,7 @@ pub unsafe fn install(report: unsafe fn(u32, bool) -> !, import_directory: u32) 
     REPORT = Some(report);
     IMPORT_DIRECTORY.store(import_directory, Relaxed);
     ACTIVE.store(true, Relaxed);
+    crate::conteiner::BEYOND_4GB.store(true, Relaxed);
     crate::iat_hooks::install_early();
     crate::detours::install_standalone();
     install_exe_only();

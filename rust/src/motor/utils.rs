@@ -651,7 +651,7 @@ pub(crate) unsafe extern "C" fn compare_utils_swap_bytes(a: u32, b: u32, count: 
 ///
 /// `utils_copy_file(from, to)`: `fopen` "rb" and "wb"; the size from `fseek`/`ftell`; a buffer of that size, halved
 /// down to 256 bytes while `malloc` fails; then blocks read (`fread`) and written (`fwrite`) until the size is copied;
-/// the buffer freed, both files closed. Defect of the original: a file that reads short of its size loops for ever.
+/// the buffer freed, both files closed. Fixed defect of the original: a file that reads short of its size looped for ever.
 /// Original: `utils_copy_file` (0x90cc50, utils.cpp, cdecl).
 pub(crate) unsafe extern "C" fn utils_copy_file(from: u32, to: u32) -> u32 {
     let source = exe::crt_fopen(from, 0x98f928); // "rb"
@@ -664,9 +664,9 @@ pub(crate) unsafe extern "C" fn utils_copy_file(from: u32, to: u32) -> u32 {
         return 0;
     }
     exe::crt_fseek(source, 0, 2);
-    let size = exe::crt_ftell(source) as u32;
+    let size = file_position(source); // fix (26/12/2026): in 64 bits (from 2 GB on `ftell` answers -1)
     exe::crt_fseek(source, 0, 0);
-    let mut block = size;
+    let mut block = size.min(0x400_0000) as u32; // 64 MB at a time
     let mut buffer = exe::crt_malloc(block);
     while buffer == 0 {
         block >>= 1;
@@ -677,10 +677,13 @@ pub(crate) unsafe extern "C" fn utils_copy_file(from: u32, to: u32) -> u32 {
     }
     covered!("sx21b_14 file copied");
     let mut left = size;
-    while left != 0 {
+    while left > 0 {
         let got = exe::crt_fread(buffer, 1, block, source);
+        if got == 0 {
+            break; // a file that ends before its size
+        }
         exe::crt_fwrite(buffer, 1, got, target);
-        left = left.wrapping_sub(got);
+        left -= got as i64;
     }
     exe::crt_free(buffer);
     exe::crt_fclose(target);

@@ -71,6 +71,7 @@ pub(crate) unsafe fn read_header_copy(h: u32, f: u32) {
         old = true;
     }
     exe::crt_fread(h + zip_header::CENTRAL_DIRECTORY, 0x10c, if old { 0xfa } else { 0x3e8 }, f);
+    crate::conteiner::indice_lido(h);
 }
 
 /// reads the container header and returns dword +4 (0x16 .sav, 0x17 .qst; 0x14 on failure)
@@ -109,6 +110,11 @@ pub(crate) unsafe extern "C" fn zget_archive_id(path: u32) -> u32 {
 /// error box (zipdir.cpp 849) and 0; a container that does not open or is of an unknown type, 0.
 /// Original: `zget_matching_size` (0x933860, zipdir.cpp, cdecl).
 pub(crate) unsafe extern "C" fn zget_matching_size(path: u32, default: u32) -> i32 {
+    zget_matching_size_64(path, default) as i32
+}
+
+/// `zget_matching_size` whole, for the space check of a load.
+pub(crate) unsafe fn zget_matching_size_64(path: u32, default: u32) -> u64 {
     let h = exe::crt_operator_new(0x416ec);
     if h == 0 {
         show_error_at(0xad6ab0, 0x351);
@@ -126,12 +132,12 @@ pub(crate) unsafe extern "C" fn zget_matching_size(path: u32, default: u32) -> i
         exe::crt_operator_delete(h);
         return 0;
     }
-    let mut sum = 0i32;
+    let mut sum = 0u64;
     let mut i = 0i32;
     while i < read_i32(h + 8) {
         let item = h + zip_header::CENTRAL_DIRECTORY + 0x10c * i as u32;
         if exe::zipdir_match_filename_pattern(default, item + 8) != 0 {
-            sum = sum.wrapping_add(read_i32(item + 4));
+            sum += read_u32(item + 4) as u64;
         }
         i += 1;
     }
@@ -253,6 +259,7 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: u32, folder: u32, 
                 old = true;
             }
             exe::crt_fread(h + zip_header::CENTRAL_DIRECTORY, 0x10c, if old { 0xfa } else { 0x3e8 }, f);
+            crate::conteiner::indice_lido(h);
         }
         exe::crt_fclose(f);
         let kind = read_u32(h);
@@ -344,14 +351,15 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
     if z == 0 || zf_read_i32(z, 4) != 0 {
         return 0;
     }
-    let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as u32);
+    // fix (26/12/2026): the size and the place in the item without a sign: an item may have up to 4 GB
+    let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as u32) as u32 as i64;
     let mut request = size.wrapping_mul(how_many);
-    let pos = zf_read_i32(z, 8);
-    if pos > size_of_item.wrapping_sub(request) {
-        request = size_of_item.wrapping_sub(pos);
-        if request <= 0 {
+    let pos = zf_read_i32(z, 8) as u32 as i64;
+    if pos > size_of_item - request as i64 {
+        if size_of_item <= pos {
             return 0;
         }
+        request = (size_of_item - pos) as i32;
     }
     let end = zf_read_i32(z, 8).wrapping_add(request);
     zf_write_i32(z, 8, end);
@@ -519,7 +527,7 @@ pub(crate) unsafe extern "C" fn zclose(zz: *mut u32) {
             }
         }
         exe::crt_fseek(f(), 0, (0) as u32);
-        exe::crt_fwrite(z + zfile::HEADER, 0x416ec, (1) as u32, f());
+        exe::crt_fwrite(crate::conteiner::indice_a_gravar(z + zfile::HEADER).as_ptr() as u32, 0x416ec, (1) as u32, f());
     }
     exe::crt_fclose(f());
     zf_write_i32(z, 0, 0);

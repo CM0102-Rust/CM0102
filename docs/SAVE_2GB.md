@@ -36,7 +36,7 @@ As três rotinas foram reescritas em Rust (`cm0102-base/src/conteiner.rs`):
 - posições tratadas como sem sinal;
 - busca e posição pelo `SetFilePointer` do Windows, com a parte alta de 64 bits, repetindo o que o `fseek`/`ftell` da CRT fazem com o `FILE`: esvaziar o buffer, marcas de leitura e escrita, fim de arquivo na tabela de arquivos, desconto do buffer na posição;
 - **o formato não muda**: um save de até 2 GB gravado com a correção abre num jogo sem ela;
-- **acima de 4 GB**, o item é recusado como se o contêiner estivesse cheio, com uma linha no registro, sem estragar o arquivo. Um formato estendido fica para depois.
+- **acima de 4 GB**, o item é recusado como se o contêiner estivesse cheio, com uma linha no registro, sem estragar o arquivo. O exe independente passa desse limite: [SAVE_4GB.md](SAVE_4GB.md).
 
 ## A DLL só do save
 

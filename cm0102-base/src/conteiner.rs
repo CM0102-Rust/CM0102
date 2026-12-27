@@ -30,6 +30,11 @@ unsafe fn aviso_em(arquivo: u32, linha: u32) {
 /// tamanho do buffer) e o `_lseek` (0x94c552) por `SetFilePointer` com a parte alta, limpando o
 /// fim de arquivo na tabela de arquivos ([0xde42e0], 8 bytes por arquivo). 0 ou -1, como a original.
 unsafe fn buscar_64(f: u32, pos: u64) -> i32 {
+    buscar_64_de(f, pos, 0)
+}
+
+/// O mesmo a partir do começo (`metodo` 0) ou do fim (2) do arquivo.
+unsafe fn buscar_64_de(f: u32, pos: u64, metodo: u32) -> i32 {
     let esvaziar: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(0x94af9eu32 as usize);
     let manejador: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(0x94fdedu32 as usize);
     let marcas = (f + 0xc) as *mut u32;
@@ -56,7 +61,7 @@ unsafe fn buscar_64(f: u32, pos: u64) -> i32 {
         return -1;
     }
     let mut alto = (pos >> 32) as i32;
-    let baixo = SetFilePointer(h as *mut c_void, pos as u32 as i32, &mut alto, 0);
+    let baixo = SetFilePointer(h as *mut c_void, pos as u32 as i32, &mut alto, metodo);
     if baixo == u32::MAX && GetLastError() != 0 {
         return -1;
     }
@@ -88,6 +93,70 @@ unsafe fn posicao_64(f: u32) -> u64 {
     }
 }
 
+/// Items beyond 4 GB (26/12/2026). The index has 32 bits for a position; with these on, the high half goes in the last
+/// 4 bytes of the item's name field (+0x108, always 0 until now: no name has 256 letters). Only for who runs every
+/// routine of zipdir.cpp in Rust (the standalone exe): the DLLs keep refusing such an item.
+pub static BEYOND_4GB: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+/// The header's second dword of a save with items beyond 4 GB. Every earlier program looks for 0x16, so it does not list
+/// the save instead of reading it wrong.
+const LARGE_SAVE: u32 = 0x18;
+const SAVE: u32 = 0x16;
+const HIGH: u32 = 0x108;
+const HEADER_BYTES: usize = 0x416ec;
+
+/// The position of the item whose index entry is at `item`.
+unsafe fn posicao_do_item(item: u32) -> u64 {
+    let u = |a: u32| core::ptr::read_unaligned(a as *const u32) as u64;
+    u(item) | if BEYOND_4GB.load(core::sync::atomic::Ordering::Relaxed) { u(item + HIGH) << 32 } else { 0 }
+}
+
+/// The header and index at `h` (0x416ec bytes) just read from a file, in the layout the routines use. In the file, an
+/// item beyond 4 GB has 0xffffffff as position and size, which no reader takes for an item of the file, and the true
+/// ones in the name's tail: low position +0x100, size +0x104, high position +0x108.
+pub unsafe fn indice_lido(h: u32) {
+    let (u, por) = (|a: u32| core::ptr::read_unaligned(a as *const u32), |a: u32, v: u32| core::ptr::write_unaligned(a as *mut u32, v));
+    if !BEYOND_4GB.load(core::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let large = u(h + 4) == LARGE_SAVE;
+    if large {
+        por(h + 4, SAVE);
+    }
+    for i in 0..u(h + 8).min(1000) {
+        let item = h + 12 + 0x10c * i;
+        if !large {
+            por(item + HIGH, 0); // whatever an earlier program left after the name is not a position
+        } else if u(item + HIGH) != 0 {
+            por(item, u(item + 0x100));
+            por(item + 4, u(item + 0x104));
+            por(item + 0x100, 0);
+            por(item + 0x104, 0);
+        }
+    }
+}
+
+/// The header and index at `h` as the file keeps them (see `indice_lido`): the same bytes while no item is beyond 4 GB.
+pub unsafe fn indice_a_gravar(h: u32) -> Vec<u8> {
+    let mut b = core::slice::from_raw_parts(h as *const u8, HEADER_BYTES).to_vec();
+    if !BEYOND_4GB.load(core::sync::atomic::Ordering::Relaxed) {
+        return b;
+    }
+    let u = |b: &[u8], a: usize| u32::from_le_bytes([b[a], b[a + 1], b[a + 2], b[a + 3]]);
+    let mut large = false;
+    for i in 0..u(&b, 8).min(1000) as usize {
+        let item = 12 + 0x10c * i;
+        if u(&b, item + HIGH as usize) != 0 {
+            large = true;
+            b.copy_within(item..item + 8, item + 0x100);
+            b[item..item + 8].fill(0xff);
+        }
+    }
+    if large {
+        b[4..8].copy_from_slice(&LARGE_SAVE.to_le_bytes());
+    }
+    b
+}
+
 /// { 0x9326e0 } (cdecl, si/code/zipdir.cpp): `zopen(caminho, nome, modo, a4, tipo)` abre o item `nome`
 /// do contêiner do jogo (o formato do `.sav`, do banco e dos históricos): 12 bytes de cabeçalho em
 /// +0x19 (tipo 3/4, a4, quantos; os antigos 1/2 viram 3/4 e trazem 250 itens), o índice de 1000 itens
@@ -97,8 +166,8 @@ unsafe fn posicao_64(f: u32) -> u64 {
 /// Diferença da original, de propósito (o save acima de 2 GB): a posição do item é lida e gravada
 /// como 32 bits sem sinal e o arquivo é percorrido em 64 bits; a original usa `fseek`/`ftell` com
 /// sinal (acima de 2 GB a posição vira -1 ao gravar e a busca falha ao ler: `comp_stats.cpp 6000/6007`).
-/// Acima de 4 GB o índice não cabe: o item é recusado (como um contêiner cheio) e o save falha sem
-/// estragar o arquivo.
+/// Acima de 4 GB o índice não cabe: sem `BEYOND_4GB` o item é recusado (como um contêiner cheio) e o save
+/// falha sem estragar o arquivo; com ele, a parte alta da posição vai na sobra do nome.
 pub unsafe extern "C" fn abrir_no_conteiner(caminho: u32, nome: *const u8, modo: u32, a4: u32, tipo: u32) -> u32 {
     let novo: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(0x944cf1u32 as usize);
     let liberar: unsafe extern "C" fn(u32) = core::mem::transmute(0x944c94u32 as usize);
@@ -106,7 +175,6 @@ pub unsafe extern "C" fn abrir_no_conteiner(caminho: u32, nome: *const u8, modo:
     let fechar: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(0x945a09u32 as usize);
     let ler: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(0x945bfeu32 as usize);
     let escrever: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(0x945ce6u32 as usize);
-    let buscar: unsafe extern "C" fn(u32, i32, i32) -> i32 = core::mem::transmute(0x946a22u32 as usize);
     let formatar: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(0x944c9fu32 as usize);
     let u = |p: u32, o: u32| core::ptr::read_unaligned((p + o) as *const u32);
     let por = |p: u32, o: u32, v: u32| core::ptr::write_unaligned((p + o) as *mut u32, v);
@@ -135,6 +203,7 @@ pub unsafe extern "C" fn abrir_no_conteiner(caminho: u32, nome: *const u8, modo:
                 antigo = true;
             }
             ler(z + 0x25, 0x10c, if antigo { 0xfa } else { 0x3e8 }, f);
+            indice_lido(z + 0x19);
         }
     };
     let f;
@@ -197,8 +266,8 @@ pub unsafe extern "C" fn abrir_no_conteiner(caminho: u32, nome: *const u8, modo:
             Some(k) => {
                 crate::ganchos::ramo("conteiner lido");
                 por(z, 0xc, k);
-                // a posição sem sinal: o item pode estar entre 2 e 4 GB
-                buscar_64(f, u(item(z, k), 0) as u64);
+                // a posição sem sinal: o item pode estar entre 2 e 4 GB, ou além (`BEYOND_4GB`)
+                buscar_64(f, posicao_do_item(item(z, k)));
                 por(z, 8, 0);
                 z
             }
@@ -221,16 +290,20 @@ pub unsafe extern "C" fn abrir_no_conteiner(caminho: u32, nome: *const u8, modo:
         por(z, 0x21, k + 1);
         let n = core::ffi::CStr::from_ptr(nome as *const core::ffi::c_char).to_bytes_with_nul();
         core::ptr::copy_nonoverlapping(n.as_ptr(), (item(z, k) + 8) as *mut u8, n.len());
-        buscar(f, 0, 2);
+        buscar_64_de(f, 0, 2);
         let pos = posicao_64(f);
-        if pos > u32::MAX as u64 {
-            // ponytail: acima de 4 GB o indice de 32 bits nao cabe; formato estendido numa 2a fase
+        let longe = BEYOND_4GB.load(core::sync::atomic::Ordering::Relaxed);
+        if pos > u32::MAX as u64 && (!longe || u(z, 0x1d) != SAVE) {
+            // só o save do exe independente tem lugar para a parte alta
             crate::registro::linha(&format!("conteiner: item alem de 4 GB recusado ({} bytes)", pos));
             por(z, 0x21, k);
             return desistir(z);
         }
         por(item(z, k), 0, pos as u32);
         por(item(z, k), 4, 0);
+        if longe {
+            por(item(z, k), HIGH, (pos >> 32) as u32);
+        }
         por(z, 8, 0);
         z
     }
@@ -248,23 +321,24 @@ pub unsafe extern "C" fn buscar_no_conteiner(z: u32, desloc: i32, origem: u32) -
         return -1;
     }
     let item = 0x25 + 0x10c * u(0xc) as u32;
-    let (pos, tam) = (u(item), u(item + 4));
+    let (pos, tam) = (posicao_do_item(z + item), u(item + 4) as u64);
+    let desloc = desloc as i64 as u64;
     let alvo = match origem {
-        0 => pos.wrapping_add(desloc as u32),
-        1 => (posicao_64(u(0) as u32) as u32).wrapping_add(desloc as u32),
-        2 => pos.wrapping_add(tam).wrapping_add(desloc as u32),
+        0 => pos.wrapping_add(desloc),
+        1 => posicao_64(u(0) as u32).wrapping_add(desloc),
+        2 => pos.wrapping_add(tam).wrapping_add(desloc),
         _ => 0,
     };
     if alvo >= pos.wrapping_add(tam) || alvo < pos {
         return -1;
     }
-    core::ptr::write_unaligned((z + 8) as *mut u32, alvo - pos);
+    core::ptr::write_unaligned((z + 8) as *mut u32, (alvo - pos) as u32);
     if u(0x19) != 4 {
         crate::ganchos::ramo("conteiner busca direta");
-        return buscar_64(u(0) as u32, alvo as u64);
+        return buscar_64(u(0) as u32, alvo);
     }
     crate::ganchos::ramo("conteiner busca relendo");
-    buscar_64(u(0) as u32, pos as u64);
+    buscar_64(u(0) as u32, pos);
     core::ptr::write_unaligned((z + 0x14) as *mut u32, 0);
     core::ptr::write_unaligned((z + 0x10) as *mut u32, 0);
     // como a original: relê o z+8 a cada byte lido
@@ -284,10 +358,42 @@ pub unsafe extern "C" fn posicao_no_conteiner(z: u32) -> i32 {
         return -1;
     }
     let u = |o: u32| core::ptr::read_unaligned((z + o) as *const u32);
-    let pos = u(0x25 + 0x10c * u(0xc) as u32);
+    let item = 0x25 + 0x10c * u(0xc) as u32;
     crate::ganchos::ramo("conteiner posicao");
     if u(0x19) == 4 {
-        return pos.wrapping_add(u(8)) as i32;
+        return u(item).wrapping_add(u(8)) as i32;
     }
-    (posicao_64(u(0) as u32) as u32).wrapping_sub(pos) as i32
+    posicao_64(u(0) as u32).wrapping_sub(posicao_do_item(z + item)) as i32
+}
+
+#[cfg(all(test, target_pointer_width = "32"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn index_beyond_4gb_round_trip() {
+        let mut h = vec![0u8; HEADER_BYTES];
+        let put = |h: &mut [u8], a: usize, v: u32| h[a..a + 4].copy_from_slice(&v.to_le_bytes());
+        let (one, two) = (12, 12 + 0x10c);
+        for (a, v) in [(0, 3), (4, SAVE), (8, 2), (one, HEADER_BYTES as u32), (one + 4, 50), (two, 7), (two + 4, 9)] {
+            put(&mut h, a, v);
+        }
+        h[one + 8..one + 13].copy_from_slice(b"a.dat");
+        h[two + 8..two + 13].copy_from_slice(b"b.dat");
+        unsafe {
+            BEYOND_4GB.store(true, core::sync::atomic::Ordering::Relaxed);
+            assert_eq!(indice_a_gravar(h.as_ptr() as u32), h, "a save below 4 GB keeps its bytes");
+            put(&mut h, two + HIGH as usize, 1);
+            assert_eq!(posicao_do_item(h.as_ptr() as u32 + two as u32), (1 << 32) + 7);
+            let mut file = indice_a_gravar(h.as_ptr() as u32);
+            assert_eq!(file[4..8], LARGE_SAVE.to_le_bytes());
+            assert_eq!(file[two..two + 8], [0xff; 8]);
+            indice_lido(file.as_mut_ptr() as u32);
+            assert_eq!(file, h);
+            let mut old = h.clone(); // the same tail in a save of the old format is leftover, not a position
+            indice_lido(old.as_mut_ptr() as u32);
+            assert_eq!(posicao_do_item(old.as_ptr() as u32 + two as u32), 7);
+            BEYOND_4GB.store(false, core::sync::atomic::Ordering::Relaxed);
+        }
+    }
 }

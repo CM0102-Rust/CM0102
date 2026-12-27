@@ -267,12 +267,13 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
     translate(text.as_mut_ptr(), 0xa81790);
     exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, (text.as_ptr()) as u32, (1) as i32, 0x2d, -1);
     exe::utils_clear_temp_folder(0xa813ac);
-    let n = exe::zget_matching_size(path, 0xa813ac);
-    let mb = match n.wrapping_add((n >> 31) & 0xfffff) >> 20 {
+    // fix (26/12/2026): the size without a sign (above 2 GB the check always passed)
+    let mb = match (zget_matching_size_64(path as u32, 0xa813ac) >> 20) as i32 {
         0 => 0x19,
         x => x,
     };
-    if falta_espaco(mb) {
+    if falta_espaco(mb.min(4096)) || (mb > 4096 && crate::win::espaco_livre_mb() < mb as u64) { // the game's own reading stops at 4096
+        *(G_GAME_IN_PROGRESS_FLAG as *mut u32) = 1;
         return 0;
     }
     exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, (text.as_ptr()) as u32, (2) as i32, 0x2d, -1);

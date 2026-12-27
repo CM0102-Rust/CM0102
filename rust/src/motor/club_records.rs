@@ -2908,10 +2908,11 @@ pub(crate) unsafe extern "thiscall" fn club_records_load(this: u32, save: u32) -
         fatal_error_at(c::CLUB_RECORDS_CPP, 0x1589);
     }
     club_records_read_or_stop(z, entries, c::ENTRY_SIZE, count as u32, 0x1591);
+    let history = file_list_bytes(read_usize(this + c::HISTORY_LIST));
     let mut warned = false;
     for k in 0..count.max(0) as u32 {
         let e = entries + k * c::ENTRY_SIZE as u32;
-        if club_record_entry_is_valid(this, e) {
+        if club_record_entry_is_valid(this, e, history) {
             continue;
         }
         covered!("rx08_1 bad club records entry");
@@ -3013,12 +3014,14 @@ pub(crate) unsafe fn club_records_read_array(this: u32, z: u32, (pointer, capaci
 }
 
 /// Whether a loaded per-club entry is usable: the season index below the season capacity and the all-time index below
-/// the all-time capacity (the capacities, not the counts), and the four indices not below −1 (signed).
-pub(crate) unsafe fn club_record_entry_is_valid(this: u32, e: u32) -> bool {
+/// the all-time capacity (the capacities, not the counts), both not below −1 (signed), and the history's two offsets −1 or
+/// inside its file of `history` bytes (fix, 26/12/2026: the original takes an offset from 2 GB on, negative with a sign,
+/// for a bad entry and the club lost its records).
+pub(crate) unsafe fn club_record_entry_is_valid(this: u32, e: u32, history: u64) -> bool {
     use club_records_fields as f;
     let (all_time, season) = (read_i32(e), read_i32(e + club_record_entry::SEASON_INDEX));
     season < read_i32(this + f::SEASON_CAPACITY) && season >= -1 && all_time < read_i32(this + f::ALL_TIME_CAPACITY)
-        && all_time >= -1 && read_i32(e + club_record_entry::HISTORY_START) >= -1 && read_i32(e + club_record_entry::HISTORY_LAST) >= -1
+        && all_time >= -1 && [club_record_entry::HISTORY_START, club_record_entry::HISTORY_LAST].iter().all(|&o| read_u32(e + o) == u32::MAX || (read_u32(e + o) as u64) < history)
 }
 
 /// `zwrite_or_stop` with club_records.cpp's boxes.

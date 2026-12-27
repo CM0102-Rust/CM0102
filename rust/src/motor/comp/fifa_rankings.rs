@@ -583,7 +583,10 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: u32, first: *mu
             return file_llist_fail(0x58, 0x9c7980, FILE_LLIST_DISK_IO, 0); // "Cannot append to file"
         }
         exe::crt_fseek(f, 0, 2);
-        let end = exe::crt_ftell(f);
+        if file_list_full(f) {
+            return file_llist_fail(0x65, 0x9c7880, ds, f); // "Cannot write record"
+        }
+        let end = file_list_place(f);
         *last = end;
         *first = end;
         if exe::crt_fwrite(record, size, 1, f) != 1 {
@@ -600,7 +603,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: u32, first: *mu
         if f == 0 {
             return file_llist_fail(0x7f, 0x9c781c, ds, 0); // "Cannot open file"
         }
-        if exe::crt_fseek(f, *first, 0) != 0 {
+        if file_list_seek(f, *first) != 0 {
             return file_llist_fail(0x86, 0x9c77e8, ds, f); // "Cannot seek to first node"
         }
         if exe::crt_fwrite(record, size, 1, f) != 1 {
@@ -613,17 +616,17 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: u32, first: *mu
     if f == 0 {
         return file_llist_fail(0xa1, 0x9c781c, ds, 0); // "Cannot open file"
     }
-    if exe::crt_fseek(f, *last, 0) != 0 {
+    if file_list_seek(f, *last) != 0 {
         return file_llist_fail(0xa8, 0x9c7788, ds, 0); // "Cannot seek to last offset" (the defect: left open)
     }
-    exe::crt_fseek(f, size as i32, 1);
+    file_list_seek(f, (*last as u32).wrapping_add(size) as i32);
     let mut next = -1i32;
     if exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f) != 1 {
         return file_llist_fail(0xb1, 0x9c764c, FILE_LLIST_DISK_IO, f); // "Could not read next offset"
     }
-    if next > -1 {
+    if next != -1 {
         covered!("sbA_5 add_node reuses the next slot");
-        if exe::crt_fseek(f, next, 0) != 0 {
+        if file_list_seek(f, next) != 0 {
             return file_llist_fail(0xbc, 0x9c7614, ds, f); // "Could not seek to next record"
         }
         if exe::crt_fwrite(record, size, 1, f) != 1 {
@@ -634,14 +637,17 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: u32, first: *mu
         return;
     }
     exe::crt_fseek(f, 0, 2);
-    let end = exe::crt_ftell(f);
+    if file_list_full(f) {
+        return file_llist_fail(0xdb, 0x9c75e4, ds, f); // "Could not write data"
+    }
+    let end = file_list_place(f);
     if exe::crt_fwrite(record, size, 1, f) != 1 {
         return file_llist_fail(0xdb, 0x9c75e4, ds, f); // "Could not write data"
     }
     if !file_llist_write_offset(f, -1) {
         return file_llist_fail(0xe2, 0x9c75ac, ds, f); // "Could not write next offset"
     }
-    exe::crt_fseek(f, (*last).wrapping_add(size as i32), 0);
+    file_list_seek(f, (*last).wrapping_add(size as i32));
     if !file_llist_write_offset(f, end) {
         return file_llist_fail(0xec, 0x9c756c, ds, f); // "Could not write offset of new record"
     }
@@ -675,15 +681,18 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: u32, first
             return file_llist_fail(0x132, 0x9c7980, ds, 0); // "Cannot append to file"
         }
         exe::crt_fseek(f, 0, 2);
-        *first = exe::crt_ftell(f);
+        if file_list_full(f) {
+            return file_llist_fail(0x146, 0x9c7880, ds, f); // "Cannot write record"
+        }
+        *first = file_list_place(f);
         let mut node = exe::llist_get_next(list);
         while node != 0 {
-            *last = exe::crt_ftell(f);
+            *last = file_list_place(f);
             if exe::crt_fwrite(node, size, 1, f) != 1 {
                 return file_llist_fail(0x146, 0x9c7880, ds, f); // "Cannot write record"
             }
             let after = exe::llist_get_next(list);
-            let next = if after != 0 { exe::crt_ftell(f) + 4 } else { -1 };
+            let next = if after != 0 { file_list_place(f) + 4 } else { -1 };
             if !file_llist_write_offset(f, next) {
                 return file_llist_fail(0x15d, 0x9c784c, ds, f); // "Cannot write next offset"
             }
@@ -697,7 +706,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: u32, first
         if f == 0 {
             return file_llist_fail(0x16f, 0x9c781c, ds, 0); // "Cannot open file"
         }
-        if exe::crt_fseek(f, *first, 0) != 0 {
+        if file_list_seek(f, *first) != 0 {
             return file_llist_fail(0x176, 0x9c77e8, ds, f); // "Cannot seek to first node"
         }
         let node = exe::llist_get_next(list);
@@ -715,16 +724,16 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: u32, first
     }
     let mut node = exe::llist_get_next(list);
     while node != 0 {
-        if exe::crt_fseek(f, *last, 0) != 0 {
+        if file_list_seek(f, *last) != 0 {
             return file_llist_fail(0x1a3, 0x9c7788, ds, 0); // "Cannot seek to last offset" (the defect: left open)
         }
-        exe::crt_fseek(f, size as i32, 1);
+        file_list_seek(f, (*last as u32).wrapping_add(size) as i32);
         let mut next = -1i32;
         if exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f) != 1 {
             return file_llist_fail(0x1ac, 0x9c764c, FILE_LLIST_DISK_IO, f); // "Could not read next offset"
         }
         if next != -1 {
-            if exe::crt_fseek(f, next, 0) != 0 {
+            if file_list_seek(f, next) != 0 {
                 return file_llist_fail(0x1b7, 0x9c7614, ds, f); // "Could not seek to next record"
             }
             if exe::crt_fwrite(node, size, 1, f) != 1 {
@@ -736,14 +745,17 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: u32, first
             }
         } else {
             exe::crt_fseek(f, 0, 2);
-            let end = exe::crt_ftell(f);
+            if file_list_full(f) {
+                return file_llist_fail(0x1dc, 0x9c75e4, ds, f); // "Could not write data"
+            }
+            let end = file_list_place(f);
             if exe::crt_fwrite(node, size, 1, f) != 1 {
                 return file_llist_fail(0x1dc, 0x9c75e4, ds, f); // "Could not write data"
             }
             if !file_llist_write_offset(f, -1) {
                 return file_llist_fail(0x1e3, 0x9c75ac, ds, f); // "Could not write next offset"
             }
-            exe::crt_fseek(f, (*last).wrapping_add(size as i32), 0);
+            file_list_seek(f, (*last).wrapping_add(size as i32));
             if !file_llist_write_offset(f, end) {
                 return file_llist_fail(0x1ed, 0x9c756c, ds, f); // "Could not write offset of new record"
             }
@@ -835,7 +847,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: u32, first: i3
         file_llist_fail(0x22a, 0x9c79e4, FILE_LLIST_DISK_IO, 0); // "Could not open file"
         return give_up();
     }
-    exe::crt_fseek(f, first, 0);
+    file_list_seek(f, first);
     if exe::crt_fread(buf, size, 1, f) != 1 {
         file_llist_fail(0x236, 0x9c79b4, FILE_LLIST_DISK_IO, f); // "Could not read data"
         return give_up();
@@ -846,7 +858,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: u32, first: i3
     let mut next = -1i32;
     exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f);
     while next != -1 && first != last {
-        exe::crt_fseek(f, next, 0);
+        file_list_seek(f, next);
         if exe::crt_fread(buf, size, 1, f) != 1 {
             file_llist_fail(0x250, 0x9c79b4, FILE_LLIST_DISK_IO, f); // "Could not read data"
             return give_up();
@@ -1026,6 +1038,45 @@ pub(crate) unsafe fn fifa_result_points(this: u32, fixture: Fixture) -> Result<O
     Ok(Some([(hn.addr(), ph), (an.addr(), pa)]))
 }
 
+/// The offsets of a file list are 32 bits read without a sign (fix, 26/12/2026; the original's `fseek` and `ftell` end at
+/// 2 GB, where a new node took the offset -1, the mark of an empty list, and the player lost his history): a list's
+/// file goes up to 4 GB.
+pub(crate) unsafe fn file_list_seek(file: u32, offset: i32) -> i32 {
+    let set: unsafe extern "C" fn(u32, *const i64) -> i32 = core::mem::transmute(FN_CRT_FSETPOS as usize);
+    set(file, &(offset as u32 as i64))
+}
+
+/// The file's position as such an offset.
+pub(crate) unsafe fn file_list_place(file: u32) -> i32 {
+    file_position(file) as u32 as i32
+}
+
+/// The file's position in 64 bits (`fgetpos`).
+pub(crate) unsafe fn file_position(file: u32) -> i64 {
+    let get: unsafe extern "C" fn(u32, *mut i64) -> i32 = core::mem::transmute(FN_CRT_FGETPOS as usize);
+    let mut at = 0i64;
+    get(file, &mut at);
+    at
+}
+
+/// The size of a file list's file (everything fits when it cannot be told).
+pub(crate) unsafe fn file_list_bytes(list: u32) -> u64 {
+    let path = if list != 0 { read_usize(list) } else { 0 };
+    let f = if path != 0 { exe::crt_fopen(path, 0x98f928) } else { 0 }; // "rb"
+    if f == 0 {
+        return u64::MAX;
+    }
+    exe::crt_fseek(f, 0, 2);
+    let n = file_position(f) as u64;
+    exe::crt_fclose(f);
+    n
+}
+
+/// Whether the file, at its end, has no room for new nodes below 4 GB (1 MB kept: an in-memory list goes in at once).
+pub(crate) unsafe fn file_list_full(file: u32) -> bool {
+    file_position(file) > 0xffef_ffff
+}
+
 /// A FILE_LLIST error box, then the file is closed when given (0: left as it is). The text "v%s %s.%s %d (%s)"
 /// (version, file_llist.CPP's name and extension, `row`, `text`) at 0xae24d0, the title translated at 0xae28bc, the
 /// body (with the text) at 0xae26c4 and the box; the game continues.
@@ -1058,7 +1109,7 @@ pub(crate) unsafe fn file_llist_read_back(this: u32, offset: i32) -> Vec<u8> {
         return Vec::new();
     }
     let mut v = vec![0u8; size as usize];
-    let ok = exe::crt_fseek(f, offset, 0) == 0 && exe::crt_fread(v.as_mut_ptr() as u32, size as u32, 1, f) == 1;
+    let ok = file_list_seek(f, offset) == 0 && exe::crt_fread(v.as_mut_ptr() as u32, size as u32, 1, f) == 1;
     exe::crt_fclose(f);
     if ok { v } else { Vec::new() }
 }
