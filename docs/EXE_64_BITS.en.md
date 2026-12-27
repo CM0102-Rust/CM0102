@@ -22,7 +22,7 @@
 - Eight leagues to 2002-07-01: 1,499,741,256 draws, `3ef798df043d6f7c`; equal. 192 s against 243 s (one measurement).
 - A save written on 2001-12-01: equal byte by byte; each opens in the other.
 - The normal game at 800x600 and 1920x1080 (settings, new game, load); 2,632 random clicks without a fall.
-- Five years with every nation and the MAXIMUM database, to 2006-07-01: 24,606,943,744 draws, 851,225 matches, no fall, 9,273 s. The 32-bit one, run next to it, gives the same days (checked to February 2005); the 64-bit one takes 25 to 29% less time per game year.
+- Five years with every nation and the MAXIMUM database, to 2006-07-01: 24,606,943,744 draws, 851,225 matches, 2,009 days equal in both versions, no fall; 9,273 s in 64 bits and 12,205 s in 32. The saves of 2006-06-20 differ only in the name of the test's folder. The matches' fingerprint may differ with many leagues: the engine's memory keeps at +0x67a2 the address of a Rust buffer, which moves between the versions. In the match opened to look (the 90,130th) everything else was equal.
 - The whole game above 2 GB (`alto.txt`), England to 2002-07-01: 32 and 64 bits equal to each other.
 - The 32-bit build of the converted source gives 2.0.6's numbers (DLL and exe, England).
 

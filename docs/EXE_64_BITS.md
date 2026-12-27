@@ -22,7 +22,7 @@
 - Oito ligas até 2002-07-01: 1.499.741.256 sorteios, `3ef798df043d6f7c`; iguais. 192 s contra 243 s (uma medida).
 - Save gravado em 2001-12-01: iguais byte a byte; cada um abre no outro.
 - Jogo normal em 800x600 e 1920x1080 (configurações, jogo novo, carga); 2.632 cliques ao acaso sem queda.
-- Cinco anos com todas as nações e a base MAXIMUM, até 2006-07-01: 24.606.943.744 sorteios, 851.225 partidas, sem queda, 9.273 s. A de 32 bits, rodando ao lado, dá os mesmos dias (conferidos até fevereiro de 2005); a de 64 leva de 25 a 29% menos tempo por ano de jogo.
+- Cinco anos com todas as nações e a base MAXIMUM, até 2006-07-01: 24.606.943.744 sorteios, 851.225 partidas, 2.009 dias iguais nas duas versões, sem queda; 9.273 s em 64 bits e 12.205 s em 32. Os saves de 2006-06-20 só diferem no nome da pasta do teste. A impressão das partidas (`matches`) pode diferir com muitas ligas: a memória do motor guarda em +0x67a2 o endereço de um buffer do Rust, que muda entre as versões. Na partida aberta para ver (a 90.130ª), todo o resto era igual.
 - O jogo inteiro acima de 2 GB (`alto.txt`), Inglaterra até 2002-07-01: 32 e 64 bits iguais entre si.
 - A versão de 32 bits do código convertido dá os números da 2.0.6 (DLL e exe, Inglaterra).
 
