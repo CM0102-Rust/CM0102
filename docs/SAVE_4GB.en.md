@@ -2,7 +2,7 @@
 
 ## What was done (2026-12-26)
 
-The standalone exe (32 and 64 bits) writes and opens saves above 4 GB. The DLLs keep the 4 GB limit ([SAVE_2GB.en.md](SAVE_2GB.en.md)): they refuse the item that would pass it.
+From v2.2.0 on the standalone exe (32 and 64 bits) writes and opens saves above 4 GB. The DLLs keep the 4 GB limit ([SAVE_2GB.en.md](SAVE_2GB.en.md)): they refuse the item that would pass it.
 
 - **Up to 4 GB the file is the same as before**, byte for byte.
 - **Above 4 GB** the header's second dword goes from 0x16 to 0x18, and an item that starts beyond 4 GB has 0xffffffff as position and size; the true values are in the name's unused tail: low position at +0x100, size at +0x104, high position at +0x108. Versions up to 2.1.0 do not open such a save (they stop at an error box) and the original game does not list it. An editor has to read those three fields.
@@ -12,6 +12,8 @@ The standalone exe (32 and 64 bits) writes and opens saves above 4 GB. The DLLs 
 - **Still there:** 999 items per save, and memory below 4 GB for what the game sees.
 
 **Proof:** `engenharia-reversa/prova_save_4gb.py`. An 87 MB save is written again with its four big histories stretched to 2.2 GB each (9.5 GB, 25 of the 118 items beyond 4 GB). Both are loaded, go past the end of the season, are saved by the game and loaded again: the careers must be equal, and so must the new records of the histories. It passes in 32 and 64 bits, each opening the other's save, and with compression on.
+
+**Between 2 and 4 GB (2026-12-27):** the same save stretched to 3.2 GB. 2.1.0 and 2.2.0, in 32 and 64 bits, follow the small save's career and write the same file, byte for byte (id 0x16); 2.1.0 goes on from 2.2.0's save. The original game with the save tool's three routines opens 2.2.0's file and plays the same career from it as from the small save; without the tool it stops at loading.
 
 The rest of this document is the model of 2026-10-25, kept as written: it describes the situation before.
 

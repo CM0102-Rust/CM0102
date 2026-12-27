@@ -2,7 +2,7 @@
 
 ## O que foi feito (26/12/2026)
 
-O exe independente (32 e 64 bits) grava e abre save acima de 4 GB. As DLLs continuam no limite de 4 GB ([SAVE_2GB.md](SAVE_2GB.md)): recusam o item que passaria dele.
+Desde a v2.2.0 o exe independente (32 e 64 bits) grava e abre save acima de 4 GB. As DLLs continuam no limite de 4 GB ([SAVE_2GB.md](SAVE_2GB.md)): recusam o item que passaria dele.
 
 - **Até 4 GB o arquivo é o mesmo de antes**, byte a byte.
 - **Acima de 4 GB** o segundo dword do cabeçalho passa de 0x16 para 0x18, e o item que começa além de 4 GB tem 0xffffffff na posição e no tamanho; os valores verdadeiros ficam na sobra do nome: posição baixa em +0x100, tamanho em +0x104, posição alta em +0x108. As versões até a 2.1.0 não abrem um save desses (param numa caixa de erro) e o jogo original não o lista. Um editor precisa ler esses três campos.
@@ -12,6 +12,8 @@ O exe independente (32 e 64 bits) grava e abre save acima de 4 GB. As DLLs conti
 - **Continuam:** 999 itens por save e a memória abaixo de 4 GB para o que o jogo enxerga.
 
 **Prova:** `engenharia-reversa/prova_save_4gb.py`. Um save de 87 MB é regravado com os quatro históricos grandes esticados para 2,2 GB cada (9,5 GB, 25 dos 118 itens além de 4 GB). Os dois são carregados, passam a virada da temporada, são gravados pelo jogo e carregados outra vez: as carreiras têm de ser iguais, e os registros novos dos históricos também. Passa em 32 e em 64 bits, cada um abrindo o save do outro, e com a compressão ligada.
+
+**Entre 2 e 4 GB (27/12/2026):** o mesmo save esticado para 3,2 GB. A 2.1.0 e a 2.2.0, em 32 e em 64 bits, seguem a mesma carreira do save pequeno e gravam o mesmo arquivo, byte a byte (id 0x16); a 2.1.0 continua o save da 2.2.0. O jogo original com as três rotinas da ferramenta de save abre o arquivo da 2.2.0 e joga nele a mesma carreira que no save pequeno; sem a ferramenta, para na carga.
 
 O resto deste documento é o modelo de 25/10/2026, guardado como foi escrito: descreve a situação de antes.
 
