@@ -15,6 +15,7 @@
 //!   { 0x54cdb0 } dias_ate(other)           this - other in days (other by value; uses the static Data
 //!                0xae2470, which ends up with this's date and other's year)
 
+use core::sync::atomic::{AtomicU8, Ordering::{Acquire, Release}};
 use crate::comparison::{side_by_side_light as side_by_side, Scoreboard, TestRng};
 use crate::detours::{self, Prologue};
 use crate::crt;
@@ -126,14 +127,27 @@ pub unsafe extern "thiscall" fn copia(this: *mut Data, ret: *mut Data, src: *con
     ret
 }
 
-/// Initialization of the local static on the first call: guard |= 1, Data(), atexit(destructor).
+/// Runs `make` the first time a local static is asked for (its bit of the guard byte clear), on one thread only: the parallel
+/// regions may ask for one for the first time on several threads at once, and the table of `atexit` was written by all of
+/// them, over the end of its block.
+pub unsafe fn make_once(guard: u32, bit: u8, make: impl FnOnce()) {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let g = &*(guard as *const AtomicU8);
+    if g.load(Acquire) & bit == 0 {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        if g.load(Acquire) & bit == 0 {
+            make();
+            g.fetch_or(bit, Release);
+        }
+    }
+}
+
+/// Initialization of the local static on the first call: Data(), atexit(destructor), guard |= 1.
 unsafe fn prepare(e: &LocalStatic) -> *mut Data {
-    let g = e.guard as *mut u8;
-    if *g & 1 == 0 {
-        *g |= 1;
+    make_once(e.guard as u32, 1, || {
         *(e.value as *mut Data) = Data { day: 40, year: 1972, is_leap_year: 1 };
         crt::atexit(e.destructor);
-    }
+    });
     e.value as *mut Data
 }
 

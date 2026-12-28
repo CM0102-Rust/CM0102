@@ -862,7 +862,7 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: u32, to
             if rating == zero || rating.is_nan() {
                 format(JOB_TEXT, 0xa6a198);
             } else {
-                format(JOB_TEXT, 0xa6a1a0, rating);
+                format(JOB_TEXT, 0xa6a1a0, low_word(rating), high_word(rating));
             }
             tel26_area_text([area, 6, row, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32]);
         }

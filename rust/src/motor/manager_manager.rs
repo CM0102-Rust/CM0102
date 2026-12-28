@@ -2281,12 +2281,10 @@ pub(crate) unsafe fn end_injury(this: u32, person: Staff) {
 /// One-time init of a function-local static Date guarded by a bit of G_FITNESS_UPDATE_STATIC_INIT_FLAGS: Date()
 /// (`exe::date_date_54a110`) and its destructor registered with atexit.
 pub(crate) unsafe fn init_static_date(bit: u8, data: u32, destrutor: u32) {
-    let g = G_FITNESS_UPDATE_STATIC_INIT_FLAGS as *mut u8;
-    if *g & bit == 0 {
-        *g |= bit;
+    crate::date::make_once(G_FITNESS_UPDATE_STATIC_INIT_FLAGS as u32, bit, || {
         exe::date_date_54a110(data);
         exe::crt_atexit(destrutor);
-    }
+    });
 }
 
 /// Scales the part of x above base by the exe double constant at k, truncates to i16 and adds base back.

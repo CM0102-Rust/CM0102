@@ -2303,7 +2303,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: u32, 
             let played = if seasons == 3 { games(0xf) + games(0x12) + games(0xc) } else { games(0xf) + games(0xc) };
             comp_crt_format()(JOB_TEXT, 0x98806c, played);
             tel26_area_text([area, c, row, 1, 0, 0xc, 2, yellow, JOB_TEXT as u32]);
-            comp_crt_format()(JOB_TEXT, 0x99c470, read_f32(e + 4) as f64); // "%5.3f"
+            comp_crt_format()(JOB_TEXT, 0x99c470, low_word(read_f32(e + 4) as f64), high_word(read_f32(e + 4) as f64)); // "%5.3f"
             tel26_area_text([area, c + 1, row, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 2, yellow, JOB_TEXT as u32]);
             row += 1;
         }
@@ -3748,7 +3748,7 @@ pub(crate) unsafe extern "C" fn comp_fifa_rankings_screen_draw() {
             tel26_area_text([area, 2, k as u32, 1, 0, 1, 2, job_colour(G_GUI_COLOUR_YELLOW), (continent + 4) as u32]);
         }
         let points = read_f32(entry + fifa_ranking_entry::SCORE) as f64 * read_f32(rdata::F32_10) as f64;
-        comp_crt_format()(JOB_TEXT, 0x98fe94, points); // "%4.2f"
+        comp_crt_format()(JOB_TEXT, 0x98fe94, low_word(points), high_word(points)); // "%4.2f"
         tel26_area_text([area, 3, k as u32, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32]);
     }
     tel26_back_next();
@@ -3836,7 +3836,7 @@ pub(crate) unsafe extern "C" fn comp_uefa_coefficients_screen_draw() {
             comp_crt_format()(JOB_TEXT, 0x98806c, read_u8(entry + offset) as i8 as i32); // "%d"
             tel26_area_text([area, column, k as u32, 1, 0, 0xc, 2, job_colour(G_GUI_COLOUR_YELLOW), JOB_TEXT as u32]);
         }
-        comp_crt_format()(JOB_TEXT, 0x98fe94, read_f32(entry + 8) as f64); // "%4.2f"
+        comp_crt_format()(JOB_TEXT, 0x98fe94, low_word(read_f32(entry + 8) as f64), high_word(read_f32(entry + 8) as f64)); // "%4.2f"
         tel26_area_text([area, 5, k as u32, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32]);
     }
     comp_restore_area_scroll(area, 0);
@@ -5164,7 +5164,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: u32, 
                 return 1;
             }
             let per_game = read_i16(entry + if code == 14 { 0x21 } else { 0x23 }) as f64 / byte(0xc) as f64;
-            sprintf(out, COMP_STATS_FORMAT_1_DECIMAL, per_game);
+            sprintf(out, COMP_STATS_FORMAT_1_DECIMAL, low_word(per_game), high_word(per_game));
         }
         16 => {
             let minutes = read_i32(entry + comp_player_figures::MINUTES);
@@ -5185,7 +5185,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: u32, 
             if games * read_f64(rdata::F64_0_5) > played || apps == 0 {
                 return 1;
             }
-            sprintf(out, COMP_STATS_FORMAT_2_DECIMALS, read_i16(entry + comp_player_figures::RATING_TOTAL) as f64 / apps as f64);
+            let rating = read_i16(entry + comp_player_figures::RATING_TOTAL) as f64 / apps as f64;
+            sprintf(out, COMP_STATS_FORMAT_2_DECIMALS, low_word(rating), high_word(rating));
         }
         _ => {
             tel26_error_box(COMP_STATS_SOURCE_FILE, 0xcc7);
@@ -5941,9 +5942,9 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: u32,
                 let games = read_i8(rec + comp_records::AVERAGE_RATING_GAMES) as i32;
                 if year > 0 {
                     record_season(stats, year, &mut season);
-                    f(out.as_mut_ptr(), 0x99d024, read_f32(rec + comp_records::AVERAGE_RATING) as f64, name.as_ptr(), team.as_ptr(), games, season.as_ptr());
+                    f(out.as_mut_ptr(), 0x99d024, low_word(read_f32(rec + comp_records::AVERAGE_RATING) as f64), high_word(read_f32(rec + comp_records::AVERAGE_RATING) as f64), name.as_ptr(), team.as_ptr(), games, season.as_ptr());
                 } else {
-                    f(out.as_mut_ptr(), 0x99cfcc, read_f32(rec + comp_records::AVERAGE_RATING) as f64, name.as_ptr(), team.as_ptr(), games);
+                    f(out.as_mut_ptr(), 0x99cfcc, low_word(read_f32(rec + comp_records::AVERAGE_RATING) as f64), high_word(read_f32(rec + comp_records::AVERAGE_RATING) as f64), name.as_ptr(), team.as_ptr(), games);
                 }
                 exe::text_set_string(text, out.as_ptr());
                 exe::text_add_link(text, team.as_ptr(), LINK_CLUB, record_club(rec, 0x1a6));
@@ -8652,7 +8653,7 @@ pub(crate) unsafe fn comp_record_player_text(out: u32, r: u32, kind: i8, tp: u32
     match kind {
         15 => f(tp as *mut u8, 0x99e110, g, g, 0x64, count as i32, t.name(), p),
         17 => f(tp as *mut u8, 0x99dd40, g, g, 0x64, count as i32, t.name(), p),
-        18 => f(tp as *mut u8, 0x99dcb0, g, g, 0x64, rating as f64, t.name(), p, read_i8(r + comp_records::AVERAGE_RATING_GAMES) as i32),
+        18 => f(tp as *mut u8, 0x99dcb0, g, g, 0x64, low_word(rating as f64), high_word(rating as f64), t.name(), p, read_i8(r + comp_records::AVERAGE_RATING_GAMES) as i32),
         19 => f(tp as *mut u8, 0x99dc3c, g, g, count as i32, t.name(), p),
         _ => f(tp as *mut u8, 0x99dbb4, g, g, read_i8(r + comp_records::PLAYER_CARDS) as i32, read_i8(r + comp_records::PLAYER_CARDS + 1) as i32, t.name(), p),
     };

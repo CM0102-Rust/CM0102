@@ -2426,9 +2426,9 @@ pub(crate) unsafe fn stats_write_count(buf: u32, value: i32, appearances: i32, a
 /// Writes an average with the appearances when `apps` (format `with_apps`), alone otherwise (format `alone`).
 pub(crate) unsafe fn stats_write_average(buf: u32, average: f64, appearances: i32, apps: u32, (alone, with_apps): (u32, u32)) {
     if apps != 0 {
-        stats_sprintf()(buf, with_apps, average, appearances);
+        stats_sprintf()(buf, with_apps, low_word(average), high_word(average), appearances);
     } else {
-        stats_sprintf()(buf, alone, average);
+        stats_sprintf()(buf, alone, low_word(average), high_word(average));
     }
 }
 

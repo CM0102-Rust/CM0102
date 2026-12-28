@@ -143,3 +143,14 @@ pub fn no_club() -> u32 {
 pub unsafe fn staff_at(id: i32) -> Staff {
     Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)))
 }
+
+/// The two dwords of a double, for the routines with an argument list (`sprintf`, `langlib_sprintf`): the low one, then
+/// `high_word`. They read the list as dwords; in the 64-bit build a double given whole would take one place of it, not two.
+pub(crate) fn low_word(x: f64) -> u32 {
+    x.to_bits() as u32
+}
+
+/// See `low_word`.
+pub(crate) fn high_word(x: f64) -> u32 {
+    (x.to_bits() >> 32) as u32
+}

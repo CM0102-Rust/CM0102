@@ -297,6 +297,8 @@ pub unsafe extern "C" fn operator_delete(p: u32) {
 
 /// Original: `_onexit` (0x94620d, cdecl): appends to the table, growing it by 16 bytes when full.
 pub unsafe extern "C" fn onexit(f: u32) -> u32 {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(()); // (the matches run on several threads)
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let begin = rd(ONEXIT_BEGIN);
     if msize(begin) < rd(ONEXIT_END) - begin + 4 {
         let grown = realloc(rd(ONEXIT_BEGIN), msize(rd(ONEXIT_BEGIN)) + 0x10);

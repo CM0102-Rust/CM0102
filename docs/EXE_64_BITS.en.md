@@ -26,4 +26,6 @@
 - The whole game above 2 GB (`alto.txt`), England to 2002-07-01: 32 and 64 bits equal to each other.
 - The 32-bit build of the converted source gives 2.0.6's numbers (DLL and exe, England).
 
+**Fixed in 2.2.1 (28/12/2026).** A decimal number goes to the text routines (`sprintf`, `langlib_sprintf`) as its two 4-byte words (`low_word`, `high_word`, `mem.rs`); whole, it took one place of the argument list. In the 64-bit 2.1.0 and 2.2.0 the rating averages came out as 0.00, and the club's records screen could close the game. `conferir_abi64.py` now reports a call that does not do it.
+
 **Missing:** printing (`PrintDlgA` answers that there is no printer), the network game (translated, not tested), and more than 4 GB of memory, which needs records with another layout.

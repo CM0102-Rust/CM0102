@@ -1766,10 +1766,14 @@ pub(crate) unsafe fn set_friendly_windows(ptrs: u32, n: i32, write: bool) -> Vec
                     exe::date_operator_3d((&mut t6) as *mut [u8; 8] as u32, (&mut t3) as *mut [u8; 8] as u32, r);
                 }
             }
-            let t = comp.team_table();
-            let a = read_usize(t);
+            // a cup with no edition this season has an empty table (the original reads its two places all the same)
+            let (t, teams) = (comp.team_table(), comp.team_count());
+            if teams < 2 {
+                linha(&format!("friendlies: the cup that opens the season in nation {} has {} teams", read_i32(nation.addr()), teams));
+            }
+            let a = if teams > 0 { read_usize(t) } else { 0 };
             prim = if a != 0 { read_usize(a) } else { u32::MAX as u32 };
-            let b = read_usize(t + 6);
+            let b = if teams > 1 { read_usize(t + 6) } else { 0 };
             ult = if b != 0 { read_usize(b) } else { u32::MAX as u32 };
         }
         let mut l = [0u8; 8];

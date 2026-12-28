@@ -115,3 +115,11 @@ for (a, f), cs in bad.items():
     for (args, ret, conv), k in collections.Counter((tuple(c[2]), c[3], c[1]) for c in cs).items():
         print(f'    {k} x {conv} {" ".join(args)} -> {ret}   e.g. {next(c[0] for c in cs if tuple(c[2]) == args and c[1] == conv)[-70:]}')
 if '--unknown' in sys.argv: print([hex(u) for u in unknown])
+
+# the calls with an argument list (`...`), through any pointer: a double or a 64-bit word must go as its two dwords (`low_word`, `high_word`)
+wide, fn = [], ''
+for l in open(ll, encoding='utf-8', errors='replace'):
+    if l.startswith('define'): fn = l.split('(', 1)[0].rsplit('@', 1)[-1]
+    elif ', ...)' in l and ' call ' in l and re.search(r'(?<![%.\w])(double|float|i64) ', l.split(', ...)', 1)[1]): wide.append(fn)
+print(len(wide), 'calls with an argument list give it a value wider than 4 bytes')
+for f, k in collections.Counter(wide).items(): print('   ', k, 'x', f)

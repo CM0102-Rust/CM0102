@@ -3526,7 +3526,7 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
         }
         if slot != 0 {
             let avg: unsafe extern "thiscall" fn(u32) -> f64 = core::mem::transmute(FINDER_SLOT_AVERAGE as usize);
-            format(JOB_TEXT, 0x98fe94u32, avg(slot)); // "%4.2f"
+            format(JOB_TEXT, 0x98fe94u32, low_word(avg(slot)), high_word(avg(slot))); // "%4.2f"
         } else {
             format(JOB_TEXT, 0x98ba0cu32); // "-"
         }

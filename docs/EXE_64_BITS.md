@@ -26,4 +26,6 @@
 - O jogo inteiro acima de 2 GB (`alto.txt`), Inglaterra até 2002-07-01: 32 e 64 bits iguais entre si.
 - A versão de 32 bits do código convertido dá os números da 2.0.6 (DLL e exe, Inglaterra).
 
+**Corrigido na 2.2.1 (28/12/2026).** Um número com casas decimais vai às rotinas de texto (`sprintf`, `langlib_sprintf`) como as suas duas palavras de 4 bytes (`low_word`, `high_word`, `mem.rs`); inteiro, ocupava um lugar só da lista de argumentos. Na 2.1.0 e na 2.2.0 de 64 bits as médias de notas saíam 0.00, e a tela de recordes do clube podia fechar o jogo. O `conferir_abi64.py` agora acusa quem não faz isso.
+
 **Falta:** impressão (`PrintDlgA` responde que não há impressora), jogo em rede (traduzido, sem teste), e passar de 4 GB de memória, que pede registros com outro formato.

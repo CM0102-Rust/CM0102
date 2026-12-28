@@ -8662,7 +8662,7 @@ pub(crate) unsafe fn info_tab_stats_view(top: i32, bottom: i32, club: u32, reser
         put_label(row);
         let zero = read_f32(rdata::F32_0);
         if !(age == zero || age.is_nan()) {
-            format(STATS_VIEW_TEXT, 0x98fe94, age as f64); // "%4.2f"
+            format(STATS_VIEW_TEXT, 0x98fe94, low_word(age as f64), high_word(age as f64)); // "%4.2f"
         } else {
             format(STATS_VIEW_TEXT, STATS_VIEW_DASH);
         }

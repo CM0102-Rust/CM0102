@@ -1470,7 +1470,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: u32, news: 
             if rating as f64 > read_f64(rdata::F64_NEG_1) {
                 let h = RecordHolder(r + club_record::SEASON_RATING + 4);
                 h.name(&mut b1);
-                fmt(tp, 0x98cb10, 0x64, gender, gender, rating as f64, b1.as_ptr() as u32, read_i8(r + club_record::SEASON_RATING_GAMES) as i32, name);
+                fmt(tp, 0x98cb10, 0x64, gender, gender, low_word(rating as f64), high_word(rating as f64), b1.as_ptr() as u32, read_i8(r + club_record::SEASON_RATING_GAMES) as i32, name);
                 set(out);
                 link_record_club(out, name, club);
                 h.link(out, &b1);
@@ -3692,8 +3692,8 @@ pub(crate) unsafe fn format_screen_record(this: u32, club: u32, r: u32, kind: u8
             let h = screen_holder_name(r + club_record::SEASON_RATING + 4, 1, &mut name);
             let (player, games) = (name.as_ptr() as u32, read_i8(r + club_record::SEASON_RATING_GAMES) as i32);
             match screen_record_season(club, read_u16(r + club_record::SEASON_RATING_YEAR), &mut season) {
-                Some(s) => fmt(tp, 0x98bdd0, rating as f64, player, games, s),
-                None => fmt(tp, 0x98bd88, rating as f64, player, games),
+                Some(s) => fmt(tp, 0x98bdd0, low_word(rating as f64), high_word(rating as f64), player, games, s),
+                None => fmt(tp, 0x98bd88, low_word(rating as f64), high_word(rating as f64), player, games),
             };
             set();
             h.link(out, &name);

@@ -195,11 +195,10 @@ pub(crate) unsafe fn date_month_index(d: &GameDate) -> Option<u32> {
 /// The local static result date of a Date routine, built on the first call as the original does: the guard bit set,
 /// the default date (`crate::date::default_date`) and the empty destructor registered at exit.
 pub(crate) unsafe fn date_local_static(value: u32, guard: u32, destructor: u32) -> *mut GameDate {
-    if read_u8(guard) & 1 == 0 {
-        write_u8(guard, read_u8(guard) | 1);
+    crate::date::make_once(guard, 1, || {
         crate::date::default_date(value as *mut GameDate);
         crate::crt::atexit(destructor);
-    }
+    });
     value as *mut GameDate
 }
 
